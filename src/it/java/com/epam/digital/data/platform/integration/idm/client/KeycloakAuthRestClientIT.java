@@ -20,6 +20,7 @@ import com.epam.digital.data.platform.integration.idm.config.WireMockConfig;
 import com.epam.digital.data.platform.integration.idm.model.KeycloakSystemAttribute;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesRequestDto;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesRequestDto.Pagination;
+import com.epam.digital.data.platform.integration.idm.model.SearchUsersByRoleAndAttributesRequestDto;
 import com.epam.digital.data.platform.integration.idm.service.IdmService;
 import com.epam.digital.data.platform.integration.idm.service.PublicIdmService;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -45,7 +46,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -67,25 +67,22 @@ class KeycloakAuthRestClientIT {
 
   @BeforeEach
   void mockKeycloak() {
-    keycloakMockServer.addStubMapping(
-        stubFor(get(urlPathEqualTo("/auth/realms/" + realm))
+    keycloakMockServer.stubFor(get(urlPathEqualTo("/auth/realms/" + realm))
+        .willReturn(aResponse().withStatus(200)
+            .withHeader("Content-type", "application/json")
+            .withBody(jsonToStr("/json/keycloakResponse.json"))));
+
+    keycloakMockServer.stubFor(post("/auth/realms/" + realm + "/protocol/openid-connect/token")
+        .willReturn(aResponse().withStatus(200)
+            .withHeader("Content-type", "application/json")
+            .withBody(jsonToStr("/json/keycloakTokenResponse.json"))));
+
+    keycloakMockServer.stubFor(
+        get(urlPathEqualTo("/auth/admin/realms/" + realm + "/users"))
+            .withQueryParam("username", equalTo("username"))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-type", "application/json")
-                .withBody(jsonToStr("/json/keycloakResponse.json")))));
-
-    keycloakMockServer.addStubMapping(
-        stubFor(post("/auth/realms/" + realm + "/protocol/openid-connect/token")
-            .willReturn(aResponse().withStatus(200)
-                .withHeader("Content-type", "application/json")
-                .withBody(jsonToStr("/json/keycloakTokenResponse.json")))));
-
-    keycloakMockServer.addStubMapping(
-        stubFor(
-            get(urlPathEqualTo("/auth/admin/realms/" + realm + "/users"))
-                .withQueryParam("username", equalTo("username"))
-                .willReturn(aResponse().withStatus(200)
-                    .withHeader("Content-type", "application/json")
-                    .withBody(jsonToStr("/json/keycloakUserByUsernameResponse.json")))));
+                .withBody(jsonToStr("/json/keycloakUserByUsernameResponse.json"))));
 
   }
 
@@ -98,13 +95,13 @@ class KeycloakAuthRestClientIT {
 
   @Test
   void testSearchUsersByAttributes() {
-    keycloakMockServer.addStubMapping(stubFor(
+    keycloakMockServer.stubFor(
         post(urlPathEqualTo("/auth/realms/" + realm + "/users/v2/search-by-attributes"))
             .withRequestBody(
                 equalToJson(jsonToStr("/json/keycloakSearchUserByAttributesRequest.json")))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-type", "application/json")
-                .withBody(jsonToStr("/json/keycloakSearchUserByAttributesResponse.json")))));
+                .withBody(jsonToStr("/json/keycloakSearchUserByAttributesResponse.json"))));
 
     var searchRequestDto = SearchUsersByAttributesRequestDto.builder()
         .attributesStartsWith(Map.of("hierarchy", List.of("100")))
@@ -138,6 +135,46 @@ class KeycloakAuthRestClientIT {
             "hierarchy", List.of("100")));
     assertThat(actualIdmUserResponse.getPagination())
         .hasFieldOrPropertyWithValue("continueToken", 1025);
+  }
+
+  @Test
+  void testSearchUsersByRoleAndAttributes() {
+    keycloakMockServer.stubFor(
+        post(urlPathEqualTo("/auth/realms/" + realm + "/users/search-by-role-and-attributes"))
+            .withRequestBody(
+                equalToJson(jsonToStr("/json/keycloakSearchUserByRoleAndAttributesRequest.json")))
+            .willReturn(aResponse().withStatus(200)
+                .withHeader("Content-type", "application/json")
+                .withBody(jsonToStr("/json/keycloakSearchUserByRoleAndAttributesResponse.json"))));
+
+    var searchRequestDto = SearchUsersByRoleAndAttributesRequestDto.builder()
+        .attributesStartsWith(Map.of("hierarchy", List.of("100")))
+        .pagination(SearchUsersByRoleAndAttributesRequestDto.OffsetPagination.builder().offset(0).limit(2).build())
+        .build();
+
+    var actualIdmUserResponse = idmService.searchUsersByRoleAndAttributes(searchRequestDto);
+
+    assertThat(actualIdmUserResponse)
+        .hasFieldOrProperty("users");
+    assertThat(actualIdmUserResponse.getUsers())
+        .hasSize(2)
+        .element(0)
+        .hasFieldOrPropertyWithValue("id", "someNextId")
+        .hasFieldOrPropertyWithValue("userName", "jane_doe")
+        .hasFieldOrPropertyWithValue("fullName", "Jane Doe")
+        .hasFieldOrPropertyWithValue("attributes", Map.of(
+            KeycloakSystemAttribute.FULL_NAME_ATTRIBUTE, List.of("Jane Doe"),
+            KeycloakSystemAttribute.DRFO, List.of("1234567890"),
+            "hierarchy", List.of("100.200", "101")));
+    assertThat(actualIdmUserResponse.getUsers())
+        .element(1)
+        .hasFieldOrPropertyWithValue("id", "someId")
+        .hasFieldOrPropertyWithValue("userName", "john_doe")
+        .hasFieldOrPropertyWithValue("fullName", "John Doe")
+        .hasFieldOrPropertyWithValue("attributes", Map.of(
+            KeycloakSystemAttribute.FULL_NAME_ATTRIBUTE, List.of("John Doe"),
+            KeycloakSystemAttribute.DRFO, List.of("1234567891"),
+            "hierarchy", List.of("100")));
   }
 
   @Test

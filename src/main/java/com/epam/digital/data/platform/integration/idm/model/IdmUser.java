@@ -16,16 +16,22 @@
 
 package com.epam.digital.data.platform.integration.idm.model;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
-import lombok.Builder;
-import lombok.Data;
 
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class IdmUser implements Serializable {
 
+  private Boolean enabled;
   private String id;
   private String userName;
   private String fullName;

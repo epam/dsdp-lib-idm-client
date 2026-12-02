@@ -18,6 +18,8 @@ package com.epam.digital.data.platform.integration.idm.resource;
 
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesRequestDto;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesResponseDto;
+import com.epam.digital.data.platform.integration.idm.model.SearchUsersByRoleAndAttributesRequestDto;
+import com.epam.digital.data.platform.integration.idm.model.SearchUsersByRoleAndAttributesResponseDto;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -33,4 +35,10 @@ public interface UsersExtendedResource {
   @Consumes(MediaType.APPLICATION_JSON)
   SearchUsersByAttributesResponseDto searchUsersByAttributes(@PathParam("realm") String realm,
                                                              SearchUsersByAttributesRequestDto requestDto);
+
+  @POST
+  @Path("/search-by-role-and-attributes")
+  @Consumes(MediaType.APPLICATION_JSON)
+  SearchUsersByRoleAndAttributesResponseDto searchUsersByRoleAndAttributes(@PathParam("realm") String realm,
+      SearchUsersByRoleAndAttributesRequestDto requestDto);
 }

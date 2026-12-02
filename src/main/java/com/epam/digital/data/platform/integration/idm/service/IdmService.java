@@ -20,6 +20,7 @@ import com.epam.digital.data.platform.integration.idm.model.IdmRole;
 import com.epam.digital.data.platform.integration.idm.model.IdmUser;
 import com.epam.digital.data.platform.integration.idm.model.IdmUsersResponse;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesRequestDto;
+import com.epam.digital.data.platform.integration.idm.model.SearchUsersByRoleAndAttributesRequestDto;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 
@@ -47,11 +48,13 @@ public interface IdmService {
   /**
    * Search users by attributes matching.
    *
-   * @param requestDto dto that contains map of required matches for user attributes to return the
+   * @param requestDto dto that contains a map of required matches for user attributes to return the
    *                   user
    * @return list of found users with token for the next page of users
    */
   IdmUsersResponse searchUsers(SearchUsersByAttributesRequestDto requestDto);
+
+  IdmUsersResponse searchUsersByRoleAndAttributes(SearchUsersByRoleAndAttributesRequestDto requestDto);
 
   List<IdmUser> getUserByUserName(String username);
 
@@ -66,7 +69,7 @@ public interface IdmService {
   void updateUserRepresentation(UserRepresentation user);
 
   /**
-   * Create keycloak user.
+   * Create a keycloak user.
    * <p>
    * The API currently ignores roles when creating a user. Need to add them after creating the
    * user.

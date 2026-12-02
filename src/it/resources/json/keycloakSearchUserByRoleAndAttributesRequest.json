@@ -1,0 +1,11 @@
+{
+  "attributesStartsWith": {
+    "hierarchy": [
+      "100"
+    ]
+  },
+  "pagination": {
+    "limit": 2,
+    "offset": 0
+  }
+}

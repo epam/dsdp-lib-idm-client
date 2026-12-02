@@ -23,34 +23,48 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>3.5.5</version>
+    <version>4.1.2</version>
   </parent>
-
 
   <groupId>com.epam.digital.data.platform</groupId>
   <artifactId>ddm-idm-client</artifactId>
   <version>1.0.0-SNAPSHOT</version>
 
   <properties>
-    <java.version>17</java.version>
-    <spring-boot.version>3.5.5</spring-boot.version>
-    <spring-cloud.version>2025.0.0</spring-cloud.version>
-    <wiremock.version>3.3.1</wiremock.version>
-    <keycloak.version>26.0.8</keycloak.version>
-    <mapstruct.version>1.5.5.Final</mapstruct.version>
-    <guava.version>33.1.0-jre</guava.version>
-    <resteasy.version>6.2.7.Final</resteasy.version>
-    <cyclonedx-maven-plugin.version>2.7.10</cyclonedx-maven-plugin.version>
+    <java.version>21</java.version>
+    <maven.compiler.source>${java.version}</maven.compiler.source>
+    <maven.compiler.target>${java.version}</maven.compiler.target>
+
+    <spring-boot.version>4.1.2</spring-boot.version>
+    <spring-cloud.version>2025.1.4</spring-cloud.version>
+
+    <keycloak.version>26.8.2</keycloak.version>
+    <keycloak.admin.version>26.0.12</keycloak.admin.version>
+    <mapstruct.version>1.6.3</mapstruct.version>
+    <resteasy.version>7.0.3.Final</resteasy.version>
+    <commons-io.version>2.22.0</commons-io.version>
+
+    <wiremock.version>3.13.2</wiremock.version>
     <sonar.coverage.exclusions>
       **/com/epam/digital/data/platform/integration/idm/model/**/*,
       **/com/epam/digital/data/platform/integration/idm/config/**/*,
       **/com/epam/digital/data/platform/integration/idm/exception/**/*,
       **/com/epam/digital/data/platform/integration/idm/factory/**/*
     </sonar.coverage.exclusions>
+
+    <!-- Explicit dependency versions: unmanaged libraries or newer security fixes. -->
+    <bouncycastle-bom.version>1.86.1</bouncycastle-bom.version>
   </properties>
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>org.bouncycastle</groupId>
+        <artifactId>bc-jdk18on-bom</artifactId>
+        <version>${bouncycastle-bom.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>org.springframework.cloud</groupId>
         <artifactId>spring-cloud-dependencies</artifactId>
@@ -94,19 +108,33 @@
   </dependencyManagement>
 
   <dependencies>
+    <!-- Spring dependencies -->
+    <dependency>
+      <groupId>org.springframework.cloud</groupId>
+      <artifactId>spring-cloud-starter-openfeign</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-tracing</artifactId>
+    </dependency>
+
+    <!-- fixed versions of transitive dependencies -->
+    <dependency>
+      <groupId>commons-io</groupId>
+      <artifactId>commons-io</artifactId>
+      <version>${commons-io.version}</version>
+    </dependency>
+
+    <!-- Keycloak dependencies -->
+    <!-- Jakarta used for a keycloak resource -->
     <dependency>
       <groupId>jakarta.ws.rs</groupId>
       <artifactId>jakarta.ws.rs-api</artifactId>
     </dependency>
     <dependency>
-      <groupId>com.google.guava</groupId>
-      <artifactId>guava</artifactId>
-      <version>${guava.version}</version>
-    </dependency>
-    <dependency>
       <artifactId>keycloak-admin-client</artifactId>
       <groupId>org.keycloak</groupId>
-      <version>${keycloak.version}</version>
+      <version>${keycloak.admin.version}</version>
       <exclusions>
         <exclusion>
           <groupId>org.keycloak</groupId>
@@ -118,49 +146,34 @@
       <groupId>org.keycloak</groupId>
       <artifactId>keycloak-crypto-default</artifactId>
     </dependency>
-    <dependency>
-      <groupId>org.springframework.cloud</groupId>
-      <artifactId>spring-cloud-starter-openfeign</artifactId>
-    </dependency>
+
+    <!-- Mapstruct/Logbook -->
     <dependency>
       <groupId>org.mapstruct</groupId>
       <artifactId>mapstruct</artifactId>
       <version>${mapstruct.version}</version>
     </dependency>
     <dependency>
-      <groupId>io.micrometer</groupId>
-      <artifactId>micrometer-tracing</artifactId>
-    </dependency>
-    <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>
-      <optional>true</optional>
+      <scope>provided</scope>
     </dependency>
 
+    <!-- Test dependencies -->
     <dependency>
-      <groupId>org.junit.jupiter</groupId>
-      <artifactId>junit-jupiter-engine</artifactId>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.mockito</groupId>
-      <artifactId>mockito-junit-jupiter</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.assertj</groupId>
-      <artifactId>assertj-core</artifactId>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-restclient</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.wiremock</groupId>
       <artifactId>wiremock-standalone</artifactId>
       <version>${wiremock.version}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>
@@ -230,7 +243,6 @@
       <plugin>
         <groupId>org.cyclonedx</groupId>
         <artifactId>cyclonedx-maven-plugin</artifactId>
-        <version>${cyclonedx-maven-plugin.version}</version>
         <configuration>
           <outputName>bom-dt</outputName>
         </configuration>

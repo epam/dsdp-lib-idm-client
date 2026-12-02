@@ -24,6 +24,7 @@ import com.epam.digital.data.platform.integration.idm.model.IdmUser;
 import com.epam.digital.data.platform.integration.idm.model.IdmUsersResponse;
 import com.epam.digital.data.platform.integration.idm.model.KeycloakSystemAttribute;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesRequestDto;
+import com.epam.digital.data.platform.integration.idm.model.SearchUsersByRoleAndAttributesRequestDto;
 import lombok.RequiredArgsConstructor;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.admin.client.resource.RoleScopeResource;
@@ -93,6 +94,12 @@ public class KeycloakIdmService implements IdmService {
   }
 
   @Override
+  public IdmUsersResponse searchUsersByRoleAndAttributes(
+      SearchUsersByRoleAndAttributesRequestDto requestDto) {
+    return idmUsersMapper.toIdmUsersResponse(client.searchUsersByRoleAndAttributes(requestDto));
+  }
+
+  @Override
   public List<IdmUser> getUserByUserName(String username) {
     var realmResource = client.getRealmResource();
     return mapToIdmUsers(client.getUsersRepresentationByUsername(realmResource, username));
@@ -142,7 +149,8 @@ public class KeycloakIdmService implements IdmService {
   private List<IdmUser> mapToIdmUsers(Collection<UserRepresentation> roleUserMembers) {
     return roleUserMembers.stream()
         .filter(this::hasFullNameAttribute)
-        .map(user -> IdmUser.builder().id(user.getId()).userName(user.getUsername()).fullName(
+        .map(user -> IdmUser.builder().id(user.getId())
+                .enabled(user.isEnabled()).userName(user.getUsername()).fullName(
                 user.getAttributes().get(KeycloakSystemAttribute.FULL_NAME_ATTRIBUTE)
                     .get(KeycloakSystemAttribute.FULL_NAME_ATTRIBUTE_INDEX))
             .attributes(user.getAttributes())
@@ -155,7 +163,7 @@ public class KeycloakIdmService implements IdmService {
    * Used for filtering out service account users
    *
    * @param user - keycloak user representation
-   * @return true if keycloak user has fullName attribute and false otherwise
+   * @return true if a keycloak user has a fullName attribute and false otherwise
    */
   private boolean hasFullNameAttribute(UserRepresentation user) {
     var attribute = user.getAttributes();

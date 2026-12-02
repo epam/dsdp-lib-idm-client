@@ -20,6 +20,8 @@ import com.epam.digital.data.platform.integration.idm.exception.KeycloakExceptio
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesRequestDto;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesResponseDto;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesResponseDto.Pagination;
+import com.epam.digital.data.platform.integration.idm.model.SearchUsersByRoleAndAttributesRequestDto;
+import com.epam.digital.data.platform.integration.idm.model.SearchUsersByRoleAndAttributesResponseDto;
 import com.epam.digital.data.platform.integration.idm.resource.UsersExtendedResource;
 import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.BeforeEach;
@@ -245,6 +247,38 @@ class KeycloakAdminClientTest {
         .searchUsersByAttributes(REALM, searchRequest);
 
     assertThatThrownBy(() -> client.searchUsersByAttributes(searchRequest))
+        .isInstanceOf(KeycloakException.class)
+        .hasMessage("Couldn't find users by attributes in realm %s", REALM);
+  }
+
+  @Test
+  void testSearchUsersByRoleAndAttributes() {
+    var searchRequest = SearchUsersByRoleAndAttributesRequestDto.builder().build();
+    var userRepresentations = Collections.singletonList(mock(UserRepresentation.class));
+    var searchResponse = new SearchUsersByRoleAndAttributesResponseDto();
+    searchResponse.setUsers(userRepresentations);
+
+    var resource = mock(UsersExtendedResource.class);
+    Mockito.doReturn(resource).when(keycloak)
+        .proxy(UsersExtendedResource.class, URI.create("testUrl"));
+    Mockito.doReturn(searchResponse).when(resource).searchUsersByRoleAndAttributes(REALM, searchRequest);
+
+    var actual = client.searchUsersByRoleAndAttributes(searchRequest);
+
+    assertThat(actual).isSameAs(searchResponse);
+  }
+
+  @Test
+  void testSearchUsersByRoleAndAttributes_exception() {
+    var searchRequest = SearchUsersByRoleAndAttributesRequestDto.builder().build();
+
+    var resource = mock(UsersExtendedResource.class);
+    Mockito.doReturn(resource).when(keycloak)
+        .proxy(UsersExtendedResource.class, URI.create("testUrl"));
+    Mockito.doThrow(RuntimeException.class).when(resource)
+        .searchUsersByRoleAndAttributes(REALM, searchRequest);
+
+    assertThatThrownBy(() -> client.searchUsersByRoleAndAttributes(searchRequest))
         .isInstanceOf(KeycloakException.class)
         .hasMessage("Couldn't find users by attributes in realm %s", REALM);
   }

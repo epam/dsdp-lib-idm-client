@@ -19,8 +19,9 @@ package com.epam.digital.data.platform.integration.idm.client;
 import com.epam.digital.data.platform.integration.idm.exception.KeycloakException;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesRequestDto;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesResponseDto;
+import com.epam.digital.data.platform.integration.idm.model.SearchUsersByRoleAndAttributesRequestDto;
+import com.epam.digital.data.platform.integration.idm.model.SearchUsersByRoleAndAttributesResponseDto;
 import com.epam.digital.data.platform.integration.idm.resource.UsersExtendedResource;
-import com.google.common.collect.Maps;
 import io.micrometer.tracing.annotation.NewSpan;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,7 @@ import org.keycloak.representations.idm.RoleRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 
 import java.net.URI;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -66,7 +68,7 @@ public class KeycloakAdminClient {
   }
 
   /**
-   * Retrieve list of keycloak role representations by realm resource
+   * Retrieve a list of keycloak role representations by realm resource
    *
    * @param realmResource realm resource
    * @return list of role representations
@@ -130,14 +132,15 @@ public class KeycloakAdminClient {
   }
 
   /**
-   * Retrieve list of keycloak users by realm resource and role name
+   * Retrieve a list of keycloak users by realm resource and role name
    *
    * @param realmResource realm resource
    * @param role          role name
    * @return set of users
    */
   @NewSpan
-  public Set<UserRepresentation> getRoleUserMembers(RealmResource realmResource, String role, Integer offset, Integer limit) {
+  public Set<UserRepresentation> getRoleUserMembers(RealmResource realmResource, String role,
+                                                    Integer offset, Integer limit) {
     log.info("Selecting keycloak users with role {} in realm {}", role, realm);
     var roleUserMembers = wrapKeycloakRequest(
         () -> realmResource.roles().get(role).getUserMembers(offset, limit),
@@ -180,7 +183,7 @@ public class KeycloakAdminClient {
   }
 
   /**
-   * Add role to keycloak user
+   * Add a role to a keycloak user
    *
    * @param roleScopeResource role scope resource
    * @param roles             role representations to add
@@ -206,16 +209,26 @@ public class KeycloakAdminClient {
   /**
    * Retrieve users with certain custom attributes
    *
-   * @param requestDto search request with required attributes map
+   * @param requestDto search request with a required attributes map
    * @return users that have specified attributes
    * @see SearchUsersByAttributesRequestDto
    */
   @NewSpan
+  @Deprecated(forRemoval = true)
   public SearchUsersByAttributesResponseDto searchUsersByAttributes(
       SearchUsersByAttributesRequestDto requestDto) {
     return
         wrapKeycloakRequest(() -> keycloak.proxy(UsersExtendedResource.class, URI.create(serverUrl))
                 .searchUsersByAttributes(realm, requestDto),
+            () -> String.format("Couldn't find users by attributes in realm %s", realm));
+  }
+
+  @NewSpan
+  public SearchUsersByRoleAndAttributesResponseDto searchUsersByRoleAndAttributes(
+      SearchUsersByRoleAndAttributesRequestDto requestDto) {
+    return
+        wrapKeycloakRequest(() -> keycloak.proxy(UsersExtendedResource.class, URI.create(serverUrl))
+                .searchUsersByRoleAndAttributes(realm, requestDto),
             () -> String.format("Couldn't find users by attributes in realm %s", realm));
   }
 
@@ -226,7 +239,7 @@ public class KeycloakAdminClient {
     var userResource = realmResource.users().get(userId);
     var userRepresentation = userResource.toRepresentation();
     if (Objects.isNull(userRepresentation.getAttributes())) {
-      userRepresentation.setAttributes(Maps.newHashMap());
+      userRepresentation.setAttributes(new HashMap<>());
     }
     userRepresentation.getAttributes().put(attributeName, values);
     userResource.update(userRepresentation);

@@ -20,12 +20,13 @@ import com.epam.digital.data.platform.integration.idm.model.IdmUser;
 import com.epam.digital.data.platform.integration.idm.model.IdmUsersResponse;
 import com.epam.digital.data.platform.integration.idm.model.KeycloakSystemAttribute;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesResponseDto;
+import com.epam.digital.data.platform.integration.idm.model.SearchUsersByRoleAndAttributesResponseDto;
+import org.jspecify.annotations.NonNull;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
 import org.mapstruct.ReportingPolicy;
-import org.springframework.lang.NonNull;
 
 import java.util.Collection;
 import java.util.Comparator;
@@ -58,6 +59,9 @@ public interface IdmUsersMapper {
 
   @Mapping(source = "users", target = "users", qualifiedByName = "mapToIdmUsersSortedByFullName")
   IdmUsersResponse toIdmUsersResponse(SearchUsersByAttributesResponseDto responseDto);
+
+  @Mapping(source = "users", target = "users", qualifiedByName = "mapToIdmUsersSortedByFullName")
+  IdmUsersResponse toIdmUsersResponse(SearchUsersByRoleAndAttributesResponseDto responseDto);
 
   private boolean hasFullNameAttribute(@NonNull UserRepresentation user) {
     var attribute = user.getAttributes();

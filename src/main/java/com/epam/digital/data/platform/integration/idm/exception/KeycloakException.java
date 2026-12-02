@@ -18,7 +18,7 @@ package com.epam.digital.data.platform.integration.idm.exception;
 
 /**
  * The class represents an exception for keycloak client communication which will be thrown in case
- * of a not found entity(user,role, etc.).
+ * of a not found entity (user,role, etc.).
  */
 public class KeycloakException extends RuntimeException {
 

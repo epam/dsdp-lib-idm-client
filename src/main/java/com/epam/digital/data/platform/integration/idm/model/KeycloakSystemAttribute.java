@@ -16,7 +16,7 @@
 
 package com.epam.digital.data.platform.integration.idm.model;
 
-public class KeycloakSystemAttribute {
+public final class KeycloakSystemAttribute {
   public static final String FULL_NAME_ATTRIBUTE = "fullName";
   public static final String DRFO = "drfo";
   public static final String EDRPOU = "edrpou";
